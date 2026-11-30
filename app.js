@@ -195,7 +195,24 @@ const F = {
   bandaVez: 'Sua vez!',
   bandaDeNovo: 'Escuta de novo!',
   acharPergunta: o => `O Detetive Bolinha perdeu ${o.n}! Me ajuda a achar?`,
-  acharCerto: o => `Achou ${o.n}! Muito bem, detetive!`
+  acharCerto: o => `Achou ${o.n}! Muito bem, detetive!`,
+  pintarIntro: 'Escolha uma cor e toque no desenho para pintar!',
+  pintarFim: 'Que lindo! Você é um artista!',
+  cuidarBanho: 'O Dino Teco está sujinho! Esfregue para dar banho!',
+  cuidarLimpo: 'Que cheiroso!',
+  cuidarDentes: 'Agora vamos escovar os dentes! Esfregue os dentes do Dino!',
+  cuidarDentesOk: 'Dentes brilhando!',
+  cuidarComida: 'O Dino está com fome! Toque na comida para dar para ele!',
+  nham: 'Nham nham!',
+  labIntro: 'Leve o Bolinha até o osso! Arraste com o dedo.',
+  labCerto: 'Achou o osso! Au au!',
+  formasIntro: 'Arraste cada forma para o buraco certo!',
+  formaNome: f => `${cap(f.n)}!`,
+  seqPergunta: 'O que vem depois?',
+  tamGrande: 'Toque no grande!',
+  tamPequeno: 'Toque no pequeno!',
+  tamGrandeOk: 'Isso! O grande!',
+  tamPequenoOk: 'Isso! O pequeno!'
 };
 function catalogo() {
   const grupos = [
@@ -209,7 +226,13 @@ function catalogo() {
     { t: 'Detetive (sombras)', f: ANIMAIS.map(F.sombraCerto) },
     { t: 'Quebra-cabeça', f: QUEBRA.map(F.quebraCerto) },
     { t: 'Mamães', f: MAMAES.flatMap(p => [p.q, p.ok]) },
-    { t: 'Achar (Detetive Bolinha)', f: ACHAR.flatMap(o => [F.acharPergunta(o), F.acharCerto(o)]) }
+    { t: 'Achar (Detetive Bolinha)', f: ACHAR.flatMap(o => [F.acharPergunta(o), F.acharCerto(o)]) },
+    { t: 'Pintar', f: [F.pintarIntro, F.pintarFim] },
+    { t: 'Cuidar do Dino', f: [F.cuidarBanho, F.cuidarLimpo, F.cuidarDentes, F.cuidarDentesOk, F.cuidarComida, F.nham] },
+    { t: 'Labirinto', f: [F.labIntro, F.labCerto] },
+    { t: 'Formas', f: [F.formasIntro, ...FORMAS.map(F.formaNome)] },
+    { t: 'O que vem depois?', f: [F.seqPergunta] },
+    { t: 'Grande e pequeno', f: [F.tamGrande, F.tamPequeno, F.tamGrandeOk, F.tamPequenoOk] }
   ];
   const vistos = new Set();
   grupos.forEach(g => { g.f = g.f.filter(t => !vistos.has(t) && vistos.add(t)); });
@@ -295,7 +318,13 @@ const JOGOS = [
   { id: 'quebra', nome: 'Montar', emoji: '🧩', cor: '#12b886', fn: jogoQuebra },
   { id: 'mamae', nome: 'Mamães', emoji: '🐣', cor: '#f59f00', fn: jogoMamae },
   { id: 'banda', nome: 'Banda', emoji: '🥁', cor: '#e64980', fn: jogoBanda },
-  { id: 'achar', nome: 'Achar', emoji: '🔎', cor: '#845ef7', fn: jogoAchar }
+  { id: 'achar', nome: 'Achar', emoji: '🔎', cor: '#845ef7', fn: jogoAchar },
+  { id: 'pintar', nome: 'Pintar', emoji: '🖍️', cor: '#fd7e14', fn: jogoPintar },
+  { id: 'cuidar', nome: 'Cuidar', emoji: '🛁', cor: '#3bc9db', fn: jogoCuidar },
+  { id: 'labirinto', nome: 'Labirinto', emoji: '🦴', cor: '#94d82d', fn: jogoLabirinto },
+  { id: 'formas', nome: 'Formas', emoji: '🔺', cor: '#f06595', fn: jogoFormas },
+  { id: 'sequencia', nome: 'Depois?', emoji: '❓', cor: '#5c7cfa', fn: jogoSequencia },
+  { id: 'tamanho', nome: 'Tamanho', emoji: '🐘', cor: '#868e96', fn: jogoTamanho }
 ];
 
 function home() {
@@ -616,6 +645,282 @@ function jogoAchar() {
       } else {
         som.erro(); b.classList.remove('nao'); void b.offsetWidth; b.classList.add('nao');
       }
+    });
+  });
+}
+
+/* Arrastar com o dedo: a peça segue o dedo e, ao soltar, soltou(retângulo) decide se encaixa. */
+function arrastavel(pc, soltou) {
+  pc.classList.add('arrastavel');
+  pc.addEventListener('pointerdown', e => {
+    if (pc.classList.contains('encaixada') || travado) return;
+    e.preventDefault(); audio();
+    try { pc.setPointerCapture(e.pointerId); } catch (_) {}
+    const b = pc.getBoundingClientRect(), dx = e.clientX - b.left, dy = e.clientY - b.top;
+    pc.style.width = b.width + 'px'; pc.style.height = b.height + 'px';
+    pc.classList.add('arrastando'); pc.style.left = b.left + 'px'; pc.style.top = b.top + 'px';
+    som.clique();
+    const move = ev => { pc.style.left = (ev.clientX - dx) + 'px'; pc.style.top = (ev.clientY - dy) + 'px'; };
+    const solta = () => {
+      pc.removeEventListener('pointermove', move); pc.removeEventListener('pointerup', solta); pc.removeEventListener('pointercancel', solta);
+      const pr = pc.getBoundingClientRect();
+      pc.classList.remove('arrastando'); pc.style.left = pc.style.top = '';
+      soltou(pr);
+    };
+    pc.addEventListener('pointermove', move); pc.addEventListener('pointerup', solta); pc.addEventListener('pointercancel', solta);
+  });
+}
+const centro = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+const distancia = (a, b) => { const p = centro(a), q = centro(b); return Math.hypot(p.x - q.x, p.y - q.y); };
+
+/* Pintar: escolher a cor e tocar nas partes do desenho. Sem certo ou errado. */
+const DESENHOS = [
+  `<svg viewBox="0 0 200 170">
+    <path class="area" d="M52 112 Q14 118 6 84 Q30 100 58 92 Z"/>
+    <path class="area" d="M62 74 l10 -16 l10 14 l10 -18 l10 16 l10 -16 l8 18 Z"/>
+    <ellipse class="area" cx="95" cy="108" rx="50" ry="38"/>
+    <ellipse class="area" cx="98" cy="118" rx="30" ry="22"/>
+    <rect class="area" x="70" y="128" width="17" height="28" rx="8"/>
+    <rect class="area" x="106" y="128" width="17" height="28" rx="8"/>
+    <ellipse class="area" cx="128" cy="86" rx="20" ry="26"/>
+    <circle class="area" cx="146" cy="58" r="34"/>
+    <circle cx="156" cy="50" r="10" fill="#fff" stroke="#3d2c1e" stroke-width="2"/><circle cx="158" cy="51" r="6" fill="#2b2b2b"/>
+    <circle class="area" cx="167" cy="70" r="7"/>
+    <path d="M150 76 Q164 86 176 72" stroke="#3d2c1e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </svg>`,
+  `<svg viewBox="0 0 200 200">
+    <path class="area" d="M150 150 Q190 140 182 100 Q170 125 148 132 Z"/>
+    <ellipse class="area" cx="100" cy="155" rx="56" ry="38"/>
+    <rect class="area" x="66" y="170" width="20" height="26" rx="9"/>
+    <rect class="area" x="114" y="170" width="20" height="26" rx="9"/>
+    <circle class="area" cx="100" cy="82" r="50"/>
+    <ellipse class="area" cx="50" cy="78" rx="18" ry="40" transform="rotate(18 50 78)"/>
+    <ellipse class="area" cx="150" cy="78" rx="18" ry="40" transform="rotate(-18 150 78)"/>
+    <circle class="area" cx="122" cy="62" r="14"/>
+    <ellipse class="area" cx="100" cy="106" rx="26" ry="20"/>
+    <rect class="area" x="62" y="126" width="76" height="12" rx="6"/>
+    <circle cx="82" cy="74" r="7" fill="#2b2b2b"/><circle cx="118" cy="74" r="7" fill="#2b2b2b"/>
+    <ellipse cx="100" cy="97" rx="10" ry="7" fill="#2b2b2b"/>
+    <path d="M90 112 Q100 120 110 112" stroke="#3d2c1e" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </svg>`,
+  `<svg viewBox="0 0 200 160">
+    <rect class="area" x="2" y="2" width="196" height="156" rx="12"/>
+    <circle class="area" cx="166" cy="32" r="17"/>
+    <ellipse class="area" cx="48" cy="30" rx="26" ry="11"/>
+    <path class="area" d="M24 146 L82 52 L118 52 L176 146 Z"/>
+    <path class="area" d="M82 52 Q86 30 100 20 Q114 30 118 52 Q110 72 104 60 Q98 80 92 62 Q88 72 82 52 Z"/>
+    <rect class="area" x="2" y="138" width="196" height="20" rx="6"/>
+    <path class="area" d="M150 138 l6 -22 l6 22 Z"/>
+    <circle class="area" cx="40" cy="132" r="7"/>
+  </svg>`
+];
+const TINTAS = [...CORES.map(c => c.c), '#8d5524', '#ffffff', '#343a40'];
+function jogoPintar() {
+  let idx = Math.floor(Math.random() * DESENHOS.length), cor = TINTAS[1];
+  const el = tela(topo('Pintar') + `<div class="pintar"><div class="tela-desenho"></div>
+    <div class="tintas">${TINTAS.map((c, i) => `<button class="tinta ${i === 1 ? 'sel' : ''}" style="--c:${c}" data-c="${c}"></button>`).join('')}</div></div>
+    <div class="botoes"><button class="btn sec outro">🔄 Outro desenho</button><button class="btn pronto">⭐ Pronto!</button></div>`);
+  ligarCasa(el);
+  const quadro = $('.tela-desenho', el);
+  const mostra = () => {
+    quadro.innerHTML = DESENHOS[idx];
+    $$('.area', quadro).forEach(a => a.addEventListener('pointerdown', () => { a.style.fill = cor; som.pop(); }));
+  };
+  mostra();
+  $$('.tinta', el).forEach(b => b.onclick = () => {
+    $$('.tinta', el).forEach(x => x.classList.remove('sel')); b.classList.add('sel'); cor = b.dataset.c; som.clique();
+  });
+  $('.outro', el).onclick = () => { som.clique(); idx = (idx + 1) % DESENHOS.length; mostra(); };
+  $('.pronto', el).onclick = () => { confete(40); falar(F.pintarFim); depois(vitoria, 2200); };
+  depois(() => falar(F.pintarIntro), 300);
+}
+
+/* Cuidar do Dino: banho (esfregar), dentes (esfregar) e comida (tocar). */
+function jogoCuidar() {
+  const el = tela(topo('Cuidar do Dino') + `<div class="pergunta cuidar-msg"></div>
+    <div class="cuidar"><div class="cuidar-dino">${DINO}<div class="sujeira"></div></div><div class="comidas"></div></div>`);
+  ligarCasa(el);
+  const msg = $('.cuidar-msg', el), palco = $('.cuidar-dino', el), suj = $('.sujeira', el), comidas = $('.comidas', el);
+  for (let i = 0; i < 8; i++) {
+    const s = document.createElement('span'); s.className = 'lama';
+    s.style.left = (20 + Math.random() * 60) + '%'; s.style.top = (25 + Math.random() * 55) + '%';
+    suj.appendChild(s);
+  }
+  let etapa = 'banho', esfregou = 0, ultimo = 0;
+  const META = { banho: 30, dentes: 22 };
+  const esfrega = e => {
+    if (etapa !== 'banho' && etapa !== 'dentes') return;
+    const agora = Date.now(); if (agora - ultimo < 70) return; ultimo = agora;
+    const r = palco.getBoundingClientRect();
+    const b = document.createElement('span'); b.className = 'bolha';
+    b.textContent = etapa === 'banho' ? rnd(['🫧', '🫧', '💧']) : '✨';
+    b.style.left = (e.clientX - r.left) + 'px'; b.style.top = (e.clientY - r.top) + 'px';
+    palco.appendChild(b); setTimeout(() => b.remove(), 900);
+    esfregou++;
+    if (etapa === 'banho') { suj.style.opacity = Math.max(0, 1 - esfregou / META.banho); if (esfregou % 6 === 0) som.pop(); }
+    else if (esfregou % 5 === 0) tom(1500 + Math.random() * 400, .08, 0, 'sine', .06);
+    if (esfregou >= META[etapa]) proxima();
+  };
+  palco.addEventListener('pointerdown', e => { e.preventDefault(); audio(); try { palco.setPointerCapture(e.pointerId); } catch (_) {} esfrega(e); });
+  palco.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') esfrega(e); });
+  const proxima = () => {
+    if (etapa === 'banho') {
+      etapa = 'pausa'; som.acerto(); confete(16); falar(F.cuidarLimpo); palco.classList.remove('com-espuma');
+      depois(() => { etapa = 'dentes'; esfregou = 0; msg.textContent = '🪥 Escove os dentes!'; palco.classList.add('escovar'); falar(F.cuidarDentes); }, 2200);
+    } else if (etapa === 'dentes') {
+      etapa = 'pausa'; som.acerto(); confete(16); falar(F.cuidarDentesOk); palco.classList.remove('escovar');
+      depois(() => {
+        etapa = 'comida'; msg.textContent = '🍎 Dê comida para o Dino!'; falar(F.cuidarComida);
+        let comeu = 0;
+        comidas.innerHTML = shuffle(['🍎', '🥦', '🍌', '🥕', '🍗', '🍉']).slice(0, 3).map(c => `<button class="comida">${c}</button>`).join('');
+        $$('.comida', comidas).forEach(b => b.onclick = () => {
+          if (b.classList.contains('comeu')) return;
+          b.classList.add('comeu'); som.pop(); falar(F.nham); comeu++;
+          palco.classList.remove('mastiga'); void palco.offsetWidth; palco.classList.add('mastiga');
+          if (comeu === 3) { travado = true; depois(vitoria, 1800); }
+        });
+      }, 2200);
+    }
+  };
+  msg.textContent = '🧽 Dê banho no Dino!';
+  palco.classList.add('com-espuma');
+  depois(() => falar(F.cuidarBanho), 300);
+}
+
+/* Labirinto: levar o Bolinha até o osso arrastando o dedo de casa em casa. */
+function gerarLabirinto(L, C) {
+  const cel = Array.from({ length: L * C }, () => ({ n: 1, s: 1, l: 1, o: 1, v: 0 }));
+  const pilha = [0]; cel[0].v = 1;
+  while (pilha.length) {
+    const i = pilha[pilha.length - 1], r = Math.floor(i / C), c = i % C;
+    const viz = [[r - 1, c, 'n', 's'], [r + 1, c, 's', 'n'], [r, c - 1, 'o', 'l'], [r, c + 1, 'l', 'o']]
+      .filter(([a, b]) => a >= 0 && a < L && b >= 0 && b < C && !cel[a * C + b].v);
+    if (!viz.length) { pilha.pop(); continue; }
+    const [a, b, d, o] = rnd(viz), j = a * C + b;
+    cel[i][d] = 0; cel[j][o] = 0; cel[j].v = 1; pilha.push(j);
+  }
+  return cel;
+}
+function jogoLabirinto() {
+  const paisagem = innerWidth > innerHeight;
+  const tam = paisagem ? [[3, 4], [4, 6], [5, 7]] : [[4, 3], [6, 4], [7, 5]];
+  rodadas(3, (n, prox) => {
+    const [L, C] = tam[n - 1];
+    const cel = gerarLabirinto(L, C);
+    const el = tela(topo('Labirinto') + `<div class="pergunta">🐶 ➜ 🦴</div><div class="lab-area"><div class="labirinto"></div></div>`);
+    ligarCasa(el);
+    if (n === 1) depois(() => falar(F.labIntro), 350);
+    const area = $('.lab-area', el), lab = $('.labirinto', el);
+    const ar = area.getBoundingClientRect();
+    const T = Math.floor(Math.min(ar.width / C, ar.height / L, 150));
+    lab.style.gridTemplateColumns = `repeat(${C}, ${T}px)`;
+    lab.style.gridTemplateRows = `repeat(${L}, ${T}px)`;
+    lab.innerHTML = cel.map((k, i) => {
+      const r = Math.floor(i / C), c = i % C;
+      const cls = ['casa', k.n && 'pn', k.o && 'po', c === C - 1 && k.l && 'pl', r === L - 1 && k.s && 'ps'].filter(Boolean).join(' ');
+      return `<div class="${cls}" data-i="${i}">${i === L * C - 1 ? '<span class="osso">🦴</span>' : ''}</div>`;
+    }).join('') + `<span class="cao" style="width:${T}px;height:${T}px;font-size:${Math.round(T * .68)}px">🐶</span>`;
+    const cao = $('.cao', lab), casas = $$('.casa', lab);
+    let pos = 0;
+    const poe = () => { cao.style.transform = `translate(${(pos % C) * T}px, ${Math.floor(pos / C) * T}px)`; casas[pos].classList.add('rastro'); };
+    poe();
+    const tenta = e => {
+      if (travado) return;
+      const b = lab.getBoundingClientRect();
+      const c = Math.floor((e.clientX - b.left) / T), r = Math.floor((e.clientY - b.top) / T);
+      if (c < 0 || c >= C || r < 0 || r >= L) return;
+      const pr = Math.floor(pos / C), pc = pos % C, k = cel[pos];
+      let alvo = -1;
+      if (r === pr - 1 && c === pc && !k.n) alvo = pos - C;
+      else if (r === pr + 1 && c === pc && !k.s) alvo = pos + C;
+      else if (c === pc - 1 && r === pr && !k.o) alvo = pos - 1;
+      else if (c === pc + 1 && r === pr && !k.l) alvo = pos + 1;
+      if (alvo < 0) return;
+      pos = alvo; poe(); tom(600 + Math.random() * 200, .05, 0, 'sine', .06);
+      if (pos === L * C - 1) {
+        travado = true; som.acerto(); confete(30); falar(F.labCerto);
+        depois(prox, 2600);
+      }
+    };
+    lab.addEventListener('pointerdown', e => { e.preventDefault(); audio(); try { lab.setPointerCapture(e.pointerId); } catch (_) {} tenta(e); });
+    lab.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') tenta(e); });
+  });
+}
+
+/* Formas: arrastar cada forma até o buraco com o mesmo formato. */
+const FORMAS = [
+  { n: 'círculo', c: '#fa5252', d: '<circle cx="50" cy="50" r="44"/>' },
+  { n: 'quadrado', c: '#4dabf7', d: '<rect x="8" y="8" width="84" height="84" rx="6"/>' },
+  { n: 'triângulo', c: '#40c057', d: '<polygon points="50,6 96,92 4,92"/>' },
+  { n: 'estrela', c: '#fcc419', d: '<polygon points="50,4 62,37 97,37 69,58 80,93 50,72 20,93 31,58 3,37 38,37"/>' },
+  { n: 'coração', c: '#f06595', d: '<path d="M50 92 C18 68 2 46 16 24 C29 6 47 13 50 28 C53 13 71 6 84 24 C98 46 82 68 50 92 Z"/>' }
+];
+function jogoFormas() {
+  rodadas(2, (n, prox) => {
+    const fs = shuffle(FORMAS).slice(0, n === 1 ? 3 : 4);
+    const svg = (f, cor) => `<svg viewBox="0 0 100 100"><g fill="${cor}">${f.d}</g></svg>`;
+    const el = tela(topo('Formas') + `<div class="formas">
+      <div class="buracos">${shuffle(fs).map(f => `<div class="buraco" data-n="${f.n}">${svg(f, 'rgba(61,44,30,.28)')}</div>`).join('')}</div>
+      <div class="pecas-formas">${shuffle(fs).map(f => `<div class="forma" data-n="${f.n}">${svg(f, f.c)}</div>`).join('')}</div></div>`);
+    ligarCasa(el);
+    if (n === 1) depois(() => falar(F.formasIntro), 350);
+    let feitas = 0;
+    $$('.forma', el).forEach(pc => arrastavel(pc, pr => {
+      const buracos = $$('.buraco:not(.cheio)', el);
+      let perto = null, melhor = Infinity;
+      buracos.forEach(b => { const d = distancia(pr, b.getBoundingClientRect()); if (d < melhor) { melhor = d; perto = b; } });
+      if (!perto || melhor > perto.getBoundingClientRect().width * 0.7) return;
+      if (perto.dataset.n === pc.dataset.n) {
+        perto.classList.add('cheio'); pc.classList.add('encaixada'); pc.style.width = pc.style.height = '';
+        perto.appendChild(pc); som.acerto(); feitas++;
+        falar(F.formaNome(FORMAS.find(f => f.n === pc.dataset.n)));
+        if (feitas === fs.length) { travado = true; confete(40); depois(prox, 2400); }
+      } else {
+        som.erro(); falar(rnd(QUASE));
+        perto.classList.remove('balanca'); void perto.offsetWidth; perto.classList.add('balanca');
+      }
+    }));
+  });
+}
+
+/* O que vem depois? Completar a sequência. */
+function jogoSequencia() {
+  const FIGS = ['🦖', '🐶', '🍎', '⭐', '🦴', '🎈', '🌸', '🐱', '🚗', '🍌'];
+  const modelos = ['AB', 'AB', 'ABC', 'AAB', 'ABB'];
+  rodadas(5, (n, prox) => {
+    const m = modelos[n - 1];
+    const usadas = shuffle(FIGS).slice(0, 3);
+    const mapa = { A: usadas[0], B: usadas[1], C: usadas[2] };
+    const tam = m.length === 2 ? 5 : 2 * m.length;
+    const seq = Array.from({ length: tam + 1 }, (_, i) => mapa[m[i % m.length]]);
+    const certo = seq.pop();
+    const ops = shuffle([...new Set([certo, ...usadas.filter(u => u !== certo), rnd(FIGS.filter(f => !usadas.includes(f)))])]).slice(0, 3);
+    if (!ops.includes(certo)) ops[0] = certo;
+    montarEscolha({
+      titulo: 'O que vem depois?', prox, ops: shuffle(ops),
+      pergunta: F.seqPergunta, fala: F.seqPergunta,
+      palco: `<div class="sequencia">${seq.map(s => `<span>${s}</span>`).join('')}<span class="vazio">❓</span></div>`,
+      render: x => `<span class="emoji-op">${x}</span>`,
+      certo: x => x === certo
+    });
+  });
+}
+
+/* Grande e pequeno. */
+function jogoTamanho() {
+  const BICHOS = ['🐘', '🐶', '🦖', '🐱', '🐢', '🦁', '🐰', '🐻', '🚗', '🎈', '⚽', '🍎'];
+  const seq = shuffle(BICHOS).slice(0, 6);
+  rodadas(6, (n, prox) => {
+    const b = seq[n - 1], grande = n % 2 === 1;
+    const tamanhos = n <= 2 ? ['g', 'p'] : ['g', 'm', 'p'];
+    const px = { g: 'clamp(96px, 14vw, 150px)', m: 'clamp(62px, 9vw, 96px)', p: 'clamp(34px, 5vw, 54px)' };
+    montarEscolha({
+      titulo: 'Grande e pequeno', prox, ops: shuffle(tamanhos),
+      pergunta: grande ? 'Cadê o <b class="destaque">GRANDE</b>?' : 'Cadê o <b class="destaque">pequeno</b>?',
+      fala: grande ? F.tamGrande : F.tamPequeno,
+      render: t => `<span class="emoji-tam" style="font-size:${px[t]}">${b}</span>`,
+      certo: t => t === (grande ? 'g' : 'p'),
+      falaCerto: grande ? F.tamGrandeOk : F.tamPequenoOk
     });
   });
 }

@@ -46,16 +46,17 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .hero .dino { width: clamp(100px, 15vw, 150px); }
 .balao-fala { background: #fff; border-radius: 26px; padding: 14px 22px; font-size: clamp(22px, 3.6vw, 32px); font-weight: 900; box-shadow: 0 4px 0 var(--sombra); }
 
-.grade { flex: 1; width: 100%; max-width: 1200px; display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(10px, 1.6vw, 20px); align-content: center; }
-@media (orientation: portrait) { .grade { grid-template-columns: repeat(3, 1fr); } }
+.grade { flex: 1; width: 100%; max-width: 1200px; display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(8px, 1.4vw, 18px); align-content: center; }
+@media (orientation: portrait) { .grade { grid-template-columns: repeat(4, 1fr); } }
+.home .hero .dino { width: clamp(80px, 11vw, 120px); }
 .card {
-  background: var(--c); border-radius: 26px; padding: 12px 6px;
+  background: var(--c); border-radius: 24px; padding: 8px 4px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   box-shadow: 0 8px 0 rgba(0,0,0,.18); transition: transform .1s;
 }
 .card:active { transform: translateY(6px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
-.card-emoji { font-size: clamp(46px, 6.4vw, 76px); line-height: 1.1; }
-.card-nome { font-size: clamp(19px, 2.4vw, 27px); font-weight: 900; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.card-emoji { font-size: clamp(38px, 5.2vw, 64px); line-height: 1.1; }
+.card-nome { font-size: clamp(17px, 2.1vw, 24px); font-weight: 900; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
 
 /* ---------- botões grandes ---------- */
 .btn {
@@ -169,6 +170,61 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .item.achou { scale: 1.7; z-index: 2; background: #fff3bf; border-radius: 50%; box-shadow: 0 0 0 8px #ffd43b; }
 .item.nao { animation: nao .4s; }
 @keyframes nao { 25% { translate: -10px 0; } 75% { translate: 10px 0; } }
+
+/* ---------- arrastar (formas) ---------- */
+.arrastavel { touch-action: none; }
+.arrastavel.arrastando { position: fixed; z-index: 20; transform: scale(1.08); filter: drop-shadow(0 10px 10px rgba(0,0,0,.25)); }
+
+/* ---------- pintar ---------- */
+.pintar { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; gap: clamp(14px, 3vw, 36px); min-height: 0; }
+@media (orientation: portrait) { .pintar { flex-direction: column; } }
+.tela-desenho { height: 100%; max-height: 62vh; aspect-ratio: 1.2; background: #fff; border-radius: 26px; box-shadow: 0 6px 0 var(--sombra); padding: 10px; display: grid; place-items: center; }
+@media (orientation: portrait) { .tela-desenho { height: auto; width: 90%; } }
+.tela-desenho svg { width: 100%; height: 100%; }
+.tela-desenho .area { fill: #fff; stroke: #3d2c1e; stroke-width: 2.5; stroke-linejoin: round; transition: fill .2s; cursor: pointer; }
+.tintas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (orientation: portrait) { .tintas { grid-template-columns: repeat(5, 1fr); } }
+.tinta { width: clamp(52px, 7vw, 70px); height: clamp(52px, 7vw, 70px); border-radius: 50%; background: var(--c); border: 4px solid #fff; box-shadow: 0 4px 0 var(--sombra); }
+.tinta.sel { transform: scale(1.18); border-color: var(--texto); }
+
+/* ---------- cuidar do dino ---------- */
+.cuidar { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.cuidar-dino { position: relative; touch-action: none; padding: 10px 30px; }
+.cuidar-dino .dino { width: clamp(220px, 34vw, 380px); animation: none; }
+.sujeira { position: absolute; inset: 0; pointer-events: none; transition: opacity .3s; }
+.lama { position: absolute; width: 13%; aspect-ratio: 1; border-radius: 50%; background: #8d5524; opacity: .75; }
+.bolha { position: absolute; font-size: 38px; pointer-events: none; transform: translate(-50%, -50%); animation: bolha .9s ease-out forwards; }
+@keyframes bolha { to { transform: translate(-50%, -140%) scale(1.5); opacity: 0; } }
+.cuidar-dino.mastiga .dino { animation: mastiga .5s; }
+@keyframes mastiga { 25%, 75% { transform: scale(1.06, .94); } 50% { transform: scale(.95, 1.05); } }
+.comidas { display: flex; gap: 24px; min-height: 90px; }
+.comida { font-size: clamp(60px, 8vw, 84px); background: #fff; border-radius: 24px; padding: 6px 14px; box-shadow: 0 5px 0 var(--sombra); }
+.comida.comeu { visibility: hidden; }
+
+/* ---------- labirinto ---------- */
+.lab-area { flex: 1; width: 100%; min-height: 0; display: grid; place-items: center; }
+.labirinto { position: relative; display: grid; background: #fff; border-radius: 12px; box-shadow: 0 6px 0 var(--sombra); touch-action: none; }
+.casa { position: relative; display: grid; place-items: center; }
+.casa.rastro { background: #fff3bf; }
+.casa.pn { border-top: 6px solid #7950f2; } .casa.po { border-left: 6px solid #7950f2; }
+.casa.pl { border-right: 6px solid #7950f2; } .casa.ps { border-bottom: 6px solid #7950f2; }
+.osso { font-size: 1em; line-height: 1; font-size: min(60px, 7vw); animation: pulsa 1.2s infinite; }
+.cao { position: absolute; left: 0; top: 0; display: grid; place-items: center; line-height: 1; transition: transform .15s; pointer-events: none; z-index: 2; }
+
+/* ---------- formas ---------- */
+.formas { flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; }
+.buracos, .pecas-formas { display: flex; gap: clamp(18px, 4vw, 50px); flex-wrap: wrap; justify-content: center; }
+.buraco, .forma { width: clamp(100px, 15vw, 160px); aspect-ratio: 1; }
+.buraco { position: relative; background: #fff; border-radius: 22px; padding: 10px; box-shadow: inset 0 4px 10px rgba(0,0,0,.12); }
+.buraco svg, .forma svg { width: 100%; height: 100%; display: block; }
+.forma { padding: 10px; }
+.forma.encaixada { position: absolute; inset: 0; animation: festa .6s; }
+
+/* ---------- sequência / tamanho ---------- */
+.sequencia { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: clamp(54px, 8vw, 88px); line-height: 1; }
+.sequencia span { background: #fff; border-radius: 20px; padding: 8px; box-shadow: 0 4px 0 var(--sombra); }
+.sequencia .vazio { background: #fff3bf; animation: pulsa 1.2s infinite; }
+.emoji-tam { line-height: 1; }
 
 /* ---------- gravar voz ---------- */
 .gravar { flex: 1; width: 100%; max-width: 760px; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; gap: 8px; padding-bottom: 30px; }
