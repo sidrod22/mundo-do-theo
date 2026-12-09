@@ -46,7 +46,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .hero .dino { width: clamp(100px, 15vw, 150px); }
 .balao-fala { background: #fff; border-radius: 26px; padding: 14px 22px; font-size: clamp(22px, 3.6vw, 32px); font-weight: 900; box-shadow: 0 4px 0 var(--sombra); }
 
-.grade { flex: 1; width: 100%; max-width: 1200px; display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(8px, 1.4vw, 18px); align-content: center; }
+.grade { flex: 1; width: 100%; max-width: 1200px; display: grid; grid-template-columns: repeat(7, 1fr); gap: clamp(8px, 1.3vw, 16px); align-content: center; }
 @media (orientation: portrait) { .grade { grid-template-columns: repeat(4, 1fr); } }
 .home .hero .dino { width: clamp(80px, 11vw, 120px); }
 .card {
@@ -252,3 +252,35 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tg.off { background: #fff5f5; border-color: #ff8787; }
 .dica { font-size: 16px; font-weight: 500; color: #7a6a58; margin: 0; }
 .zzz { font-size: 60px; animation: pula 2.5s ease-in-out infinite; }
+
+/* ---------- progressão: nível nos cards, álbum, ossinhos ---------- */
+.card-nivel { font-size: clamp(13px, 1.6vw, 18px); color: #fff3bf; letter-spacing: 1px; text-shadow: 0 1px 0 rgba(0,0,0,.3); line-height: 1; }
+.card-nivel i { font-style: normal; color: rgba(255,255,255,.35); }
+.sub .card-nivel, .prog-item .card-nivel { color: #f59f00; text-shadow: none; font-size: 1em; }
+.sub .card-nivel i, .prog-item .card-nivel i { color: #e9ddc7; }
+.btn-album { cursor: pointer; }
+.btn-album:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--sombra); }
+.nivel-sobe { color: var(--verde-esc); animation: festa .6s; }
+.adesivo-novo { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 24px; padding: 8px 22px 8px 12px; font-size: clamp(22px, 3vw, 30px); font-weight: 900; color: #e8590c; box-shadow: 0 5px 0 var(--sombra); animation: gira 1.1s ease; }
+.adesivo-novo span { font-size: clamp(54px, 8vw, 80px); line-height: 1; }
+.album { flex: 1; min-height: 0; width: 100%; max-width: 1000px; overflow-y: auto; touch-action: pan-y; display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(86px, 12vw, 124px), 1fr)); gap: 14px; align-content: start; padding: 6px; }
+.adesivo { aspect-ratio: 1; background: #fff; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: clamp(50px, 7.5vw, 80px); box-shadow: 0 5px 0 var(--sombra); border: 4px dashed transparent; }
+button.adesivo { border-color: #ffd43b; }
+.adesivo.vazio { background: #f3ead8; box-shadow: none; font-size: clamp(30px, 4vw, 44px); opacity: .5; border-color: #e0cfae; }
+.adesivo.pula { animation: festa .6s; }
+.pais { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; }
+.prog-tit { margin: 6px 0 0; color: var(--verde-esc); font-size: 22px; }
+.prog-lista { display: flex; flex-direction: column; gap: 6px; font-size: 18px; }
+.prog-item { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid #f3ead8; padding-bottom: 4px; }
+.macas { font-size: clamp(40px, 6vw, 64px); gap: 4px 8px; }
+.ossos { flex: 1; width: 100%; max-width: 1000px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.pote-area { display: flex; align-items: center; gap: 14px; }
+.bolinha { font-size: clamp(70px, 11vw, 110px); line-height: 1; transition: transform .3s; }
+.bolinha.feliz { animation: pula .6s ease-in-out 3; }
+.pote { min-width: clamp(220px, 40vw, 460px); min-height: clamp(74px, 11vw, 104px); background: #ffe8cc; border: 5px solid #e8590c; border-radius: 16px 16px 60px 60px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding: 4px 10px; }
+.conta-pote { font-size: clamp(44px, 7vw, 72px); font-weight: 900; color: #4c6ef5; min-width: 1.4em; text-align: center; }
+.monte { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 8px 14px; max-width: 900px; }
+.osso-b { font-size: clamp(44px, 7vw, 70px); line-height: 1; transition: transform .15s; }
+.osso-b:active { transform: scale(1.2); }
+.pote .osso-b { font-size: clamp(32px, 5vw, 50px); }
+.btn.pronto { margin-bottom: 6px; }

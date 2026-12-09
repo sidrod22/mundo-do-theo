@@ -11,7 +11,9 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 /* ---------- preferências (ficam só no tablet) ---------- */
 function load(k, d) { try { const v = localStorage.getItem('theo_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem('theo_' + k, JSON.stringify(v)); } catch (e) {} }
-const state = { stars: load('stars', 0), voice: load('voice', true), sound: load('sound', true), limite: load('limite', 0) };
+const state = { stars: load('stars', 0), voice: load('voice', true), sound: load('sound', true), limite: load('limite', 0),
+  prog: load('prog', {}),     // vitórias por jogo: { cores: 3, ... }
+  dific: load('dific', 0) };  // 0 = automática (sobe sozinha); 1, 2, 3 = fixa
 
 /* ---------- voz ---------- */
 // No app Android (APK) a fala usa o TTS nativo do tablet; no navegador, a Web Speech API.
@@ -166,6 +168,28 @@ const ACHAR = [
   { e: '🐞', n: 'a joaninha' }, { e: '🍄', n: 'o cogumelo' }, { e: '🎈', n: 'o balão' }, { e: '🧦', n: 'a meia' }
 ];
 const CENARIO = ['🌳', '🌲', '🌷', '🌼', '🌻', '🍂', '🌿', '🌵'];
+const COMIDAS = [
+  { a: '🐰', n: 'o coelho', c: '🥕', cn: 'cenoura' }, { a: '🐶', n: 'o cachorro', c: '🦴', cn: 'osso' },
+  { a: '🐵', n: 'o macaco', c: '🍌', cn: 'banana' }, { a: '🐱', n: 'o gato', c: '🐟', cn: 'peixe' },
+  { a: '🐭', n: 'o ratinho', c: '🧀', cn: 'queijo' }, { a: '🐄', n: 'a vaca', c: '🌾', cn: 'capim' },
+  { a: '🐼', n: 'o panda', c: '🎋', cn: 'bambu' }, { a: '🐔', n: 'a galinha', c: '🌽', cn: 'milho' },
+  { a: '🐻', n: 'o urso', c: '🍯', cn: 'mel' }, { a: '🐿️', n: 'o esquilo', c: '🌰', cn: 'castanha' }
+];
+/* Pares parecidos para o nível difícil do "Qual é diferente?". */
+const PARECIDOS = [['🐶', '🐕'], ['🐱', '🐈'], ['🍎', '🍏'], ['🦖', '🦕'], ['🌸', '🌷'], ['🚗', '🚙'], ['⚽', '🏀'], ['🐔', '🐤'], ['🌞', '🌝'], ['🐢', '🐊']];
+const FIGURAS = ['🦖', '🐶', '🍎', '⭐', '🦴', '🎈', '🌸', '🐱', '🚗', '🍌', '🐸', '🧸', '🍓', '🚀', '🐝'];
+/* Álbum: um adesivo novo a cada 3 estrelas. */
+const POR_ADESIVO = 3;
+const ADESIVOS = [
+  { e: '🦖', n: 'Dinossauro rex' }, { e: '🐶', n: 'Cachorrinho' }, { e: '🦕', n: 'Dinossauro pescoçudo' }, { e: '🥚', n: 'Ovo de dinossauro' },
+  { e: '🐕‍🦺', n: 'Cachorro ajudante' }, { e: '🌋', n: 'Vulcão' }, { e: '🦴', n: 'Osso' }, { e: '🚀', n: 'Foguete' },
+  { e: '🐢', n: 'Tartaruga' }, { e: '🌈', n: 'Arco-íris' }, { e: '🦁', n: 'Leão' }, { e: '🚒', n: 'Caminhão de bombeiro' },
+  { e: '🐙', n: 'Polvo' }, { e: '⚽', n: 'Bola' }, { e: '🦄', n: 'Unicórnio' }, { e: '🐳', n: 'Baleia' },
+  { e: '🚂', n: 'Trem' }, { e: '🦒', n: 'Girafa' }, { e: '🍦', n: 'Sorvete' }, { e: '🐧', n: 'Pinguim' },
+  { e: '🚁', n: 'Helicóptero' }, { e: '🦈', n: 'Tubarão' }, { e: '🐘', n: 'Elefante' }, { e: '🏰', n: 'Castelo' },
+  { e: '🦜', n: 'Papagaio' }, { e: '🚜', n: 'Trator' }, { e: '🐊', n: 'Jacaré' }, { e: '🌙', n: 'Lua' },
+  { e: '🦉', n: 'Coruja' }, { e: '🏆', n: 'Troféu' }
+];
 
 /* ---------- frases: as mesmas usadas nos jogos e na tela "Gravar minha voz" ---------- */
 const nomeP = w => w.p === 'THEO' ? 'Theo' : w.p.toLowerCase();
@@ -212,7 +236,21 @@ const F = {
   tamGrande: 'Toque no grande!',
   tamPequeno: 'Toque no pequeno!',
   tamGrandeOk: 'Isso! O grande!',
-  tamPequenoOk: 'Isso! O pequeno!'
+  tamPequenoOk: 'Isso! O pequeno!',
+  numPergunta: q => `Cadê o número ${q}?`,
+  numCerto: q => `Isso! O número ${q}!`,
+  difPergunta: 'Qual é diferente? Toque nele!',
+  difCerto: 'Achou o diferente!',
+  comidaPergunta: c => `O que ${c.n} come?`,
+  comidaCerto: c => `Isso! ${cap(c.n)} come ${c.cn}!`,
+  ossosPergunta: q => `Dê ${q === 1 ? 'um osso' : q + ' ossos'} para o Bolinha! Depois toque em pronto.`,
+  ossosCerto: 'Au au! Obrigado, Theo!',
+  ossosFalta: 'Falta osso! Conta de novo.',
+  ossosSobra: 'Tem osso demais! Tira um.',
+  nivelSobe: 'Você subiu de nível! Agora ficou mais difícil!',
+  adesivoNovo: 'Você ganhou um adesivo novo para o seu álbum!',
+  album: 'Esse é o seu álbum de adesivos! Ganhe estrelas para conseguir mais!',
+  adesivoNome: a => `${a.n}!`
 };
 function catalogo() {
   const grupos = [
@@ -220,7 +258,8 @@ function catalogo() {
       ...Array.from({ length: 10 }, (_, i) => String(i + 1)), F.contarPergunta, F.sombraPergunta, F.bandaVez, F.bandaDeNovo, F.descanso, F.vozLigada] },
     { t: 'Começo dos jogos', f: [F.contarIntro, F.memoria, F.sombraIntro, F.animaisIntro, F.baloes, F.quebraIntro, F.bandaIntro] },
     { t: 'Cores', f: CORES.flatMap(c => [F.corPergunta(c), F.corCerto(c)]) },
-    { t: 'Contar', f: [1, 2, 3, 4, 5, 6, 7, 8].map(F.contarCerto) },
+    { t: 'Estrelas, níveis e álbum', f: [F.nivelSobe, F.adesivoNovo, F.album, ...ADESIVOS.map(F.adesivoNome)] },
+    { t: 'Contar', f: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(F.contarCerto) },
     { t: 'Letras', f: PALAVRAS.flatMap(w => [F.letraPergunta(w), F.letraCerto(w)]) },
     { t: 'Animais', f: ANIMAIS.filter(a => a.s).map(F.animalSom) },
     { t: 'Detetive (sombras)', f: ANIMAIS.map(F.sombraCerto) },
@@ -232,7 +271,11 @@ function catalogo() {
     { t: 'Labirinto', f: [F.labIntro, F.labCerto] },
     { t: 'Formas', f: [F.formasIntro, ...FORMAS.map(F.formaNome)] },
     { t: 'O que vem depois?', f: [F.seqPergunta] },
-    { t: 'Grande e pequeno', f: [F.tamGrande, F.tamPequeno, F.tamGrandeOk, F.tamPequenoOk] }
+    { t: 'Grande e pequeno', f: [F.tamGrande, F.tamPequeno, F.tamGrandeOk, F.tamPequenoOk] },
+    { t: 'Números', f: Array.from({ length: 10 }, (_, i) => i + 1).flatMap(q => [F.numPergunta(q), F.numCerto(q)]) },
+    { t: 'Qual é diferente?', f: [F.difPergunta, F.difCerto] },
+    { t: 'Comida dos bichos', f: COMIDAS.flatMap(c => [F.comidaPergunta(c), F.comidaCerto(c)]) },
+    { t: 'Ossinhos do Bolinha', f: [...Array.from({ length: 10 }, (_, i) => F.ossosPergunta(i + 1)), F.ossosCerto, F.ossosFalta, F.ossosSobra] }
   ];
   const vistos = new Set();
   grupos.forEach(g => { g.f = g.f.filter(t => !vistos.has(t) && vistos.add(t)); });
@@ -313,48 +356,83 @@ const JOGOS = [
   { id: 'memoria', nome: 'Memória', emoji: '🃏', cor: '#7b6cff', fn: jogoMemoria },
   { id: 'detetive', nome: 'Detetive', emoji: '🔍', cor: '#ff922b', fn: jogoSombras },
   { id: 'letras', nome: 'Letras', emoji: '🔤', cor: '#4dabf7', fn: jogoLetras },
-  { id: 'animais', nome: 'Animais', emoji: '🐶', cor: '#f783ac', fn: jogoAnimais },
+  { id: 'animais', nome: 'Animais', emoji: '🐶', cor: '#f783ac', fn: jogoAnimais, livre: true },
   { id: 'baloes', nome: 'Balões', emoji: '🎈', cor: '#22b8cf', fn: jogoBaloes },
   { id: 'quebra', nome: 'Montar', emoji: '🧩', cor: '#12b886', fn: jogoQuebra },
   { id: 'mamae', nome: 'Mamães', emoji: '🐣', cor: '#f59f00', fn: jogoMamae },
   { id: 'banda', nome: 'Banda', emoji: '🥁', cor: '#e64980', fn: jogoBanda },
   { id: 'achar', nome: 'Achar', emoji: '🔎', cor: '#845ef7', fn: jogoAchar },
-  { id: 'pintar', nome: 'Pintar', emoji: '🖍️', cor: '#fd7e14', fn: jogoPintar },
-  { id: 'cuidar', nome: 'Cuidar', emoji: '🛁', cor: '#3bc9db', fn: jogoCuidar },
+  { id: 'pintar', nome: 'Pintar', emoji: '🖍️', cor: '#fd7e14', fn: jogoPintar, livre: true },
+  { id: 'cuidar', nome: 'Cuidar', emoji: '🛁', cor: '#3bc9db', fn: jogoCuidar, livre: true },
   { id: 'labirinto', nome: 'Labirinto', emoji: '🦴', cor: '#94d82d', fn: jogoLabirinto },
   { id: 'formas', nome: 'Formas', emoji: '🔺', cor: '#f06595', fn: jogoFormas },
   { id: 'sequencia', nome: 'Depois?', emoji: '❓', cor: '#5c7cfa', fn: jogoSequencia },
-  { id: 'tamanho', nome: 'Tamanho', emoji: '🐘', cor: '#868e96', fn: jogoTamanho }
+  { id: 'tamanho', nome: 'Tamanho', emoji: '🐘', cor: '#868e96', fn: jogoTamanho },
+  { id: 'numeros', nome: 'Números', emoji: '🔢', cor: '#fab005', fn: jogoNumeros },
+  { id: 'diferente', nome: 'Diferente', emoji: '👀', cor: '#be4bdb', fn: jogoDiferente },
+  { id: 'comida', nome: 'Comida', emoji: '🥕', cor: '#fd7e14', fn: jogoComida },
+  { id: 'ossos', nome: 'Ossinhos', emoji: '🦴', cor: '#a9773f', fn: jogoOssos }
 ];
+
+/* ---------- progressão: cada jogo sobe de nível a cada 2 vitórias (até 3) ---------- */
+const nivelDe = id => state.dific || Math.min(3, 1 + Math.floor((state.prog[id] || 0) / 2));
+const nivel = () => nivelDe(jogoAtual ? jogoAtual.id : '');
+const pelo = (nv, a, b, c) => [a, b, c][nv - 1];   // escolhe o valor do nível 1, 2 ou 3
+const adesivosGanhos = () => Math.min(ADESIVOS.length, Math.floor(state.stars / POR_ADESIVO));
+const estrelinhas = nv => `<span class="card-nivel">${'★'.repeat(nv)}<i>${'★'.repeat(3 - nv)}</i></span>`;
 
 function home() {
   jogoAtual = null;
   const el = tela(`
-    <div class="topo"><button class="btn-pais" aria-label="Área dos pais">⚙️</button><div class="titulo">Mundo do Theo</div><div class="estrelas">⭐ ${state.stars}</div></div>
+    <div class="topo"><button class="btn-pais" aria-label="Área dos pais">⚙️</button><div class="titulo">Mundo do Theo</div><button class="estrelas btn-album" aria-label="Álbum de adesivos">⭐ ${state.stars} 📒</button></div>
     <div class="hero">${DINO}<div class="balao-fala">Oi, Theo! Vamos brincar?</div></div>
-    <div class="grade">${JOGOS.map(j => `<button class="card" data-id="${j.id}" style="--c:${j.cor}"><span class="card-emoji">${j.emoji}</span><span class="card-nome">${j.nome}</span></button>`).join('')}</div>`, 'home');
+    <div class="grade">${JOGOS.map(j => `<button class="card" data-id="${j.id}" style="--c:${j.cor}"><span class="card-emoji">${j.emoji}</span><span class="card-nome">${j.nome}</span>${j.livre ? '' : estrelinhas(nivelDe(j.id))}</button>`).join('')}</div>`, 'home');
   $$('.card', el).forEach(b => b.onclick = () => { som.clique(); abrir(JOGOS.find(j => j.id === b.dataset.id)); });
   $('.hero', el).onclick = () => falar(F.oiHome);
+  $('.btn-album', el).onclick = () => { som.clique(); album(); };
   segurar($('.btn-pais', el), areaPais);
 }
 function abrir(j) { jogoAtual = j; j.fn(); }
 
 function vitoria() {
-  state.stars++; save('stars', state.stars);
   const j = jogoAtual;
+  const nvAntes = nivelDe(j.id), adAntes = adesivosGanhos();
+  state.stars++; save('stars', state.stars);
+  state.prog[j.id] = (state.prog[j.id] || 0) + 1; save('prog', state.prog);
+  const subiu = nivelDe(j.id) > nvAntes, novo = adesivosGanhos() > adAntes ? ADESIVOS[adesivosGanhos() - 1] : null;
   const el = tela(`<div class="vitoria">${DINO}<h1>Parabéns, Theo!</h1><div class="estrela-grande">⭐</div>
     <p class="sub">Você ganhou uma estrela! Agora tem ${state.stars}.</p>
+    ${subiu ? `<p class="sub nivel-sobe">⬆️ Subiu de nível! ${estrelinhas(nivelDe(j.id))}</p>` : ''}
+    ${novo ? `<button class="adesivo-novo" aria-label="Ver álbum"><span>${novo.e}</span>Adesivo novo!</button>` : ''}
     <div class="botoes"><button class="btn de-novo">🔁 De novo</button><button class="btn sec casa">🏠 Início</button></div></div>`);
   som.vitoria(); confete(60);
   depois(() => falar(F.vitoria), 300);
+  if (novo) depois(() => falar(F.adesivoNovo), 3300);
+  else if (subiu) depois(() => falar(F.nivelSobe), 3300);
+  if (novo) $('.adesivo-novo', el).onclick = () => { som.clique(); album(); };
   $('.de-novo', el).onclick = () => { som.clique(); abrir(j); };
   $('.casa', el).onclick = () => { som.clique(); home(); };
 }
 
+function album() {
+  const n = adesivosGanhos(), falta = POR_ADESIVO - state.stars % POR_ADESIVO;
+  const el = tela(topo('Meu álbum') + `<div class="album">${ADESIVOS.map((a, i) => i < n
+      ? `<button class="adesivo" data-i="${i}">${a.e}</button>`
+      : `<div class="adesivo vazio">❔</div>`).join('')}</div>
+    <p class="sub">${n >= ADESIVOS.length ? 'Álbum completo! 🏆' : `Mais ${falta} ⭐ para o próximo adesivo!`}</p>`);
+  ligarCasa(el);
+  depois(() => falar(F.album), 300);
+  $$('.adesivo[data-i]', el).forEach(b => b.onclick = () => {
+    b.classList.remove('pula'); void b.offsetWidth; b.classList.add('pula');
+    som.pop(); falar(F.adesivoNome(ADESIVOS[b.dataset.i]));
+  });
+}
+
 /* ---------- jogos ---------- */
 function jogoCores() {
+  const nv = nivel();
   rodadas(5, (n, prox) => {
-    const ops = shuffle(CORES).slice(0, n < 3 ? 3 : 4);
+    const ops = shuffle(CORES).slice(0, pelo(nv, 3, n < 3 ? 3 : 4, n < 3 ? 4 : 5));
     const alvo = rnd(ops);
     montarEscolha({
       titulo: 'Cores', prox, ops,
@@ -368,8 +446,9 @@ function jogoCores() {
 }
 
 function jogoContar() {
+  const nv = nivel();
   rodadas(5, (n, prox) => {
-    const max = Math.min(2 + n, 8);
+    const max = pelo(nv, Math.min(1 + n, 5), Math.min(2 + n, 8), Math.min(5 + n, 10));
     const q = 1 + Math.floor(Math.random() * max);
     const nums = new Set([q]);
     while (nums.size < 3) nums.add(1 + Math.floor(Math.random() * Math.max(max, 4)));
@@ -392,9 +471,11 @@ function jogoContar() {
 }
 
 function jogoMemoria() {
-  const figs = shuffle(['🐶', '🦖', '🦕', '🦴', '🥚', '🌋', '🐕', '🌳']).slice(0, 4);
+  const pares0 = pelo(nivel(), 3, 4, 6);
+  const figs = shuffle(['🐶', '🦖', '🦕', '🦴', '🥚', '🌋', '🐕', '🌳']).slice(0, pares0);
   const cartas = shuffle([...figs, ...figs]);
-  const el = tela(topo('Memória') + `<div class="memoria">${cartas.map((f, i) =>
+  const colunas = pares0 === 3 ? 3 : pares0 === 6 && innerWidth > innerHeight ? 6 : 4;
+  const el = tela(topo('Memória') + `<div class="memoria" style="grid-template-columns:repeat(${colunas}, 1fr);max-width:min(${colunas * 205}px, ${colunas === 6 ? 150 : 115}vh)">${cartas.map((f, i) =>
     `<button class="carta" data-i="${i}"><div class="carta-in"><div class="face verso">🐾</div><div class="face frente">${f}</div></div></button>`).join('')}</div>`);
   ligarCasa(el);
   depois(() => falar(F.memoria), 300);
@@ -418,10 +499,10 @@ function jogoMemoria() {
 }
 
 function jogoSombras() {
-  const seq = shuffle(ANIMAIS).slice(0, 5);
+  const seq = shuffle(ANIMAIS).slice(0, 5), extras = pelo(nivel(), 2, 2, 3);
   rodadas(5, (n, prox) => {
     const alvo = seq[n - 1];
-    const ops = shuffle([alvo, ...shuffle(ANIMAIS.filter(a => a.e !== alvo.e)).slice(0, 2)]);
+    const ops = shuffle([alvo, ...shuffle(ANIMAIS.filter(a => a.e !== alvo.e)).slice(0, extras)]);
     montarEscolha({
       titulo: 'Detetive', prox, ops,
       pergunta: 'De quem é essa sombra?',
@@ -436,9 +517,10 @@ function jogoSombras() {
 
 function jogoLetras() {
   const seq = [PALAVRAS[0], ...shuffle(PALAVRAS.slice(1)).slice(0, 4)];  // começa sempre com T de Theo
+  const extras = pelo(nivel(), 2, 2, 3);
   rodadas(5, (n, prox) => {
     const w = seq[n - 1];
-    const ops = shuffle([w, ...shuffle(PALAVRAS.filter(x => x.l !== w.l)).slice(0, 2)]);
+    const ops = shuffle([w, ...shuffle(PALAVRAS.filter(x => x.l !== w.l)).slice(0, extras)]);
     montarEscolha({
       titulo: 'Letras', prox, ops,
       pergunta: `Cadê a letra <b class="destaque">${w.l}</b>?`,
@@ -465,7 +547,7 @@ function jogoAnimais() {
 }
 
 function jogoBaloes() {
-  const meta = 10; let estourados = 0;
+  const meta = 10, nv = nivel(); let estourados = 0;
   const el = tela(topo('Balões') + `<div class="pergunta">Estoure os balões! <span class="contador">0</span></div><div class="ceu"></div>`);
   ligarCasa(el);
   depois(() => falar(F.baloes), 300);
@@ -475,7 +557,7 @@ function jogoBaloes() {
     b.className = 'balao';
     b.style.setProperty('--c', rnd(CORES).c);
     b.style.left = (4 + Math.random() * 80) + '%';
-    b.style.setProperty('--d', (5 + Math.random() * 3) + 's');
+    b.style.setProperty('--d', (pelo(nv, 6, 5, 3.8) + Math.random() * pelo(nv, 3, 3, 2)) + 's');
     b.addEventListener('animationend', () => b.remove());
     b.addEventListener('pointerdown', () => {
       if (estourados >= meta) return;
@@ -497,9 +579,11 @@ function jogoBaloes() {
 
 /* Quebra-cabeça: arrastar as peças até o lugar certo (encaixe generoso). */
 function jogoQuebra() {
-  const seq = [QUEBRA[0], ...shuffle(QUEBRA.slice(1)).slice(0, 2)];
+  const seq = [QUEBRA[0], ...shuffle(QUEBRA.slice(1)).slice(0, 2)], nv = nivel();
   rodadas(3, (n, prox) => {
-    const p = seq[n - 1];
+    const base = seq[n - 1];
+    // nível 1: 2 peças (Dino) / 4 peças; nível 2: 4 / 6; nível 3: 6 / 9
+    const p = { ...base, cols: base.svg ? pelo(nv, 2, 2, 3) : pelo(nv, 2, 3, 3), rows: base.svg ? pelo(nv, 1, 2, 2) : pelo(nv, 2, 2, 3) };
     const el = tela(topo('Montar') + `<div class="quebra"><div class="tabuleiro"></div><div class="bandeja"></div></div>`);
     ligarCasa(el);
     if (n === 1) depois(() => falar(F.quebraIntro), 350);
@@ -554,10 +638,10 @@ function jogoQuebra() {
 
 /* Cadê a mamãe? Ligar o filhote à mãe. */
 function jogoMamae() {
-  const seq = shuffle(MAMAES).slice(0, 5);
+  const seq = shuffle(MAMAES).slice(0, 5), extras = pelo(nivel(), 2, 2, 3);
   rodadas(5, (n, prox) => {
     const p = seq[n - 1];
-    const ops = shuffle([p, ...shuffle(MAMAES.filter(x => x !== p)).slice(0, 2)]);
+    const ops = shuffle([p, ...shuffle(MAMAES.filter(x => x !== p)).slice(0, extras)]);
     montarEscolha({
       titulo: 'Mamães', prox, ops,
       pergunta: p.q,
@@ -582,7 +666,7 @@ function jogoBanda() {
     <div class="banda">${PADS.map((p, i) => `<button class="pad" data-i="${i}" style="--c:${p.c}">${p.e}</button>`).join('')}</div>`);
   ligarCasa(el);
   const pads = $$('.pad', el), msg = $('.banda-msg', el);
-  const tamanhos = [1, 2, 2, 3, 3];
+  const tamanhos = pelo(nivel(), [1, 1, 2, 2, 3], [1, 2, 2, 3, 3], [2, 3, 3, 4, 4]);
   let rodada = 0, seq = [], pos = 0, ouvindo = true;
   const acende = i => { PADS[i].toca(); const b = pads[i]; b.classList.remove('aceso'); void b.offsetWidth; b.classList.add('aceso'); };
   const tocarSeq = atraso => {
@@ -617,13 +701,13 @@ function jogoBanda() {
 
 /* Achar: o Detetive Bolinha perdeu um objeto escondido na cena. */
 function jogoAchar() {
-  const seq = shuffle(ACHAR).slice(0, 5);
+  const seq = shuffle(ACHAR).slice(0, 5), extra = pelo(nivel(), -3, 0, 3);
   rodadas(5, (n, prox) => {
     const alvo = seq[n - 1];
     const paisagem = innerWidth > innerHeight;
     const cols = paisagem ? 6 : 4, linhas = paisagem ? 3 : 5;
-    const total = Math.min(cols * linhas, 8 + n * 2);
-    const outros = shuffle(ACHAR.filter(a => a !== alvo)).slice(0, Math.min(3 + n, 8)).map(a => a.e);
+    const total = Math.min(cols * linhas, 8 + n * 2 + extra);
+    const outros = shuffle(ACHAR.filter(a => a !== alvo)).slice(0, Math.max(2, Math.min(3 + n + extra, 10))).map(a => a.e);
     const itens = shuffle([alvo.e, ...outros, ...Array.from({ length: total - 1 - outros.length }, () => rnd(CENARIO))]);
     const celulas = shuffle([...Array(cols * linhas).keys()]).slice(0, total);
     const el = tela(topo('Achar') +
@@ -803,9 +887,10 @@ function gerarLabirinto(L, C) {
 }
 function jogoLabirinto() {
   const paisagem = innerWidth > innerHeight;
-  const tam = paisagem ? [[3, 4], [4, 6], [5, 7]] : [[4, 3], [6, 4], [7, 5]];
+  const tam = paisagem ? [[3, 4], [4, 6], [5, 7], [6, 8], [7, 10]] : [[4, 3], [6, 4], [7, 5], [8, 6], [10, 7]];
+  const nv = nivel();
   rodadas(3, (n, prox) => {
-    const [L, C] = tam[n - 1];
+    const [L, C] = tam[n - 1 + nv - 1];
     const cel = gerarLabirinto(L, C);
     const el = tela(topo('Labirinto') + `<div class="pergunta">🐶 ➜ 🦴</div><div class="lab-area"><div class="labirinto"></div></div>`);
     ligarCasa(el);
@@ -856,8 +941,9 @@ const FORMAS = [
   { n: 'coração', c: '#f06595', d: '<path d="M50 92 C18 68 2 46 16 24 C29 6 47 13 50 28 C53 13 71 6 84 24 C98 46 82 68 50 92 Z"/>' }
 ];
 function jogoFormas() {
+  const qtd = pelo(nivel(), [2, 3], [3, 4], [4, 5]);
   rodadas(2, (n, prox) => {
-    const fs = shuffle(FORMAS).slice(0, n === 1 ? 3 : 4);
+    const fs = shuffle(FORMAS).slice(0, qtd[n - 1]);
     const svg = (f, cor) => `<svg viewBox="0 0 100 100"><g fill="${cor}">${f.d}</g></svg>`;
     const el = tela(topo('Formas') + `<div class="formas">
       <div class="buracos">${shuffle(fs).map(f => `<div class="buraco" data-n="${f.n}">${svg(f, 'rgba(61,44,30,.28)')}</div>`).join('')}</div>
@@ -885,13 +971,13 @@ function jogoFormas() {
 
 /* O que vem depois? Completar a sequência. */
 function jogoSequencia() {
-  const FIGS = ['🦖', '🐶', '🍎', '⭐', '🦴', '🎈', '🌸', '🐱', '🚗', '🍌'];
-  const modelos = ['AB', 'AB', 'ABC', 'AAB', 'ABB'];
+  const FIGS = FIGURAS;
+  const modelos = pelo(nivel(), ['AB', 'AB', 'AB', 'ABC', 'AB'], ['AB', 'AB', 'ABC', 'AAB', 'ABB'], ['ABC', 'AAB', 'ABB', 'ABAC', 'AABB']);
   rodadas(5, (n, prox) => {
     const m = modelos[n - 1];
     const usadas = shuffle(FIGS).slice(0, 3);
     const mapa = { A: usadas[0], B: usadas[1], C: usadas[2] };
-    const tam = m.length === 2 ? 5 : 2 * m.length;
+    const tam = m.length === 2 ? 5 : Math.min(2 * m.length, 7);
     const seq = Array.from({ length: tam + 1 }, (_, i) => mapa[m[i % m.length]]);
     const certo = seq.pop();
     const ops = shuffle([...new Set([certo, ...usadas.filter(u => u !== certo), rnd(FIGS.filter(f => !usadas.includes(f)))])]).slice(0, 3);
@@ -909,10 +995,10 @@ function jogoSequencia() {
 /* Grande e pequeno. */
 function jogoTamanho() {
   const BICHOS = ['🐘', '🐶', '🦖', '🐱', '🐢', '🦁', '🐰', '🐻', '🚗', '🎈', '⚽', '🍎'];
-  const seq = shuffle(BICHOS).slice(0, 6);
+  const seq = shuffle(BICHOS).slice(0, 6), nv = nivel();
   rodadas(6, (n, prox) => {
-    const b = seq[n - 1], grande = n % 2 === 1;
-    const tamanhos = n <= 2 ? ['g', 'p'] : ['g', 'm', 'p'];
+    const b = seq[n - 1], grande = nv === 3 ? Math.random() < .5 : n % 2 === 1;
+    const tamanhos = nv === 1 || (nv === 2 && n <= 2) ? ['g', 'p'] : ['g', 'm', 'p'];
     const px = { g: 'clamp(96px, 14vw, 150px)', m: 'clamp(62px, 9vw, 96px)', p: 'clamp(34px, 5vw, 54px)' };
     montarEscolha({
       titulo: 'Grande e pequeno', prox, ops: shuffle(tamanhos),
@@ -922,6 +1008,101 @@ function jogoTamanho() {
       certo: t => t === (grande ? 'g' : 'p'),
       falaCerto: grande ? F.tamGrandeOk : F.tamPequenoOk
     });
+  });
+}
+
+/* Números: reconhecer o número escrito (nos níveis 1 e 2 aparecem as maçãs para ajudar). */
+function jogoNumeros() {
+  const nv = nivel(), max = pelo(nv, 5, 9, 10), extras = pelo(nv, 2, 2, 3);
+  const seq = shuffle(Array.from({ length: max }, (_, i) => i + 1)).slice(0, 5);
+  rodadas(5, (n, prox) => {
+    const q = seq[n - 1];
+    const ops = new Set([q]);
+    while (ops.size < extras + 1) ops.add(1 + Math.floor(Math.random() * max));
+    montarEscolha({
+      titulo: 'Números', prox, ops: shuffle([...ops]),
+      pergunta: `Cadê o número <b class="destaque">${q}</b>?`,
+      fala: F.numPergunta(q),
+      palco: nv < 3 ? `<div class="palco macas">${'<span>🍎</span>'.repeat(q)}</div>` : '',
+      render: x => `<span class="num">${x}</span>`,
+      certo: x => x === q,
+      falaCerto: F.numCerto(q)
+    });
+  });
+}
+
+/* Qual é diferente? Várias figuras iguais e uma diferente. */
+function jogoDiferente() {
+  const nv = nivel(), qtd = pelo(nv, 3, 4, 5);
+  rodadas(5, (n, prox) => {
+    let igual, dif;
+    if (nv === 3 || (nv === 2 && n > 3)) [igual, dif] = shuffle(rnd(PARECIDOS));
+    else [igual, dif] = shuffle(FIGURAS).slice(0, 2);
+    const ops = shuffle([{ e: dif, d: true }, ...Array.from({ length: qtd - 1 }, () => ({ e: igual }))]);
+    montarEscolha({
+      titulo: 'Qual é diferente?', prox, ops,
+      pergunta: 'Qual é <b class="destaque">diferente</b>?',
+      fala: F.difPergunta,
+      render: x => `<span class="emoji-op">${x.e}</span>`,
+      certo: x => !!x.d,
+      falaCerto: F.difCerto
+    });
+  });
+}
+
+/* Comida dos bichos: o que cada bicho come? */
+function jogoComida() {
+  const seq = shuffle(COMIDAS).slice(0, 5), extras = pelo(nivel(), 2, 2, 3);
+  rodadas(5, (n, prox) => {
+    const a = seq[n - 1];
+    const ops = shuffle([a, ...shuffle(COMIDAS.filter(x => x !== a)).slice(0, extras)]);
+    montarEscolha({
+      titulo: 'Comida dos bichos', prox, ops,
+      pergunta: `O que ${a.n.startsWith('a ') ? 'ela' : 'ele'} come?`,
+      fala: F.comidaPergunta(a),
+      palco: `<div class="palco-mamae"><span class="filhote">${a.a}</span><span class="coracao">😋</span></div>`,
+      render: x => `<span class="emoji-op">${x.c}</span>`,
+      certo: x => x === a,
+      falaCerto: F.comidaCerto(a)
+    });
+  });
+}
+
+/* Ossinhos: dar a quantidade certa de ossos para o Bolinha e tocar em "Pronto". */
+function jogoOssos() {
+  const nv = nivel(), [mn, mx] = pelo(nv, [1, 3], [2, 6], [4, 10]);
+  rodadas(5, (n, prox) => {
+    const q = mn + Math.floor(Math.random() * (mx - mn + 1));
+    const total = Math.min(q + 3, 12);
+    const el = tela(topo('Ossinhos') + `
+      <div class="pergunta">Dê <b class="destaque">${q}</b> ${q === 1 ? 'osso' : 'ossos'} 🦴<button class="btn-ouvir" aria-label="Ouvir de novo">🔊</button></div>
+      <div class="ossos">
+        <div class="pote-area"><span class="bolinha">🐶</span><div class="pote"></div><span class="conta-pote">0</span></div>
+        <div class="monte">${'<button class="osso-b">🦴</button>'.repeat(total)}</div>
+        <button class="btn pronto">✔ Pronto</button>
+      </div>`);
+    ligarCasa(el);
+    const ouvir = () => falar(F.ossosPergunta(q));
+    $('.btn-ouvir', el).onclick = ouvir;
+    depois(ouvir, 350);
+    const pote = $('.pote', el), monte = $('.monte', el), conta = $('.conta-pote', el);
+    const qtd = () => pote.children.length;
+    $$('.osso-b', el).forEach(o => o.onclick = () => {
+      if (travado) return;
+      if (o.parentNode === monte) { pote.appendChild(o); som.pop(); falar(String(qtd())); }
+      else { monte.appendChild(o); tom(300, .1, 0, 'sine', .1); }
+      conta.textContent = qtd();
+    });
+    $('.pronto', el).onclick = () => {
+      if (travado) return;
+      if (qtd() === q) {
+        travado = true; som.acerto(); confete(30); $('.bolinha', el).classList.add('feliz');
+        falar(F.ossosCerto); depois(prox, 2600);
+      } else {
+        som.erro(); falar(qtd() < q ? F.ossosFalta : F.ossosSobra);
+        pote.classList.remove('balanca'); void pote.offsetWidth; pote.classList.add('balanca');
+      }
+    };
   });
 }
 
@@ -994,8 +1175,12 @@ function areaPais() {
       <div class="linha"><span>🎵 Sons</span>${onoff('sound')}</div>
       <div class="linha"><span>🎙️ Minha voz (${vozes.size} frases)</span><button class="tg" id="gravar">Gravar</button></div>
       <div class="linha"><span>⏱️ Limite de tempo</span><select id="lim">${[0, 15, 20, 30, 45, 60].map(m => `<option value="${m}" ${state.limite == m ? 'selected' : ''}>${m ? m + ' min' : 'Sem limite'}</option>`).join('')}</select></div>
-      <div class="linha"><span>⭐ Estrelas: ${state.stars}</span><button class="tg" id="zerar">Zerar</button></div>
+      <div class="linha"><span>📈 Dificuldade</span><select id="dific">${['Automática', 'Fácil', 'Médio', 'Difícil'].map((t, i) => `<option value="${i}" ${state.dific == i ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="linha"><span>⭐ Estrelas: ${state.stars} · 📒 Adesivos: ${adesivosGanhos()}/${ADESIVOS.length}</span><button class="tg" id="zerar">Zerar</button></div>
       <div class="linha"><span>📺 Tela cheia</span><button class="tg" id="cheia">Ativar</button></div>
+      <p class="dica">Dificuldade automática: cada jogo sobe um nível (★) a cada 2 vitórias, até o nível 3. A cada ${POR_ADESIVO} estrelas o Theo ganha um adesivo no álbum (botão ⭐ 📒 da tela inicial).</p>
+      <h3 class="prog-tit">Progresso por jogo</h3>
+      <div class="prog-lista">${JOGOS.filter(j => !j.livre).map(j => `<div class="prog-item"><span>${j.emoji} ${j.nome}</span><span>${state.prog[j.id] || 0} ${(state.prog[j.id] || 0) === 1 ? 'vitória' : 'vitórias'} · ${estrelinhas(nivelDe(j.id))}</span></div>`).join('')}</div>
       <p class="dica">Para abrir esta área, segure o ⚙️ da tela inicial por 3 segundos. Quando o limite de tempo acaba, o app mostra a tela "Hora de descansar"; segure o 🔒 por 3 segundos para liberar.</p>
     </div>`);
   ligarCasa(el);
@@ -1006,7 +1191,11 @@ function areaPais() {
     if (k === 'sound') som.acerto();
   });
   $('#lim', el).onchange = e => { state.limite = +e.target.value; save('limite', state.limite); inicioSessao = Date.now(); };
-  $('#zerar', el).onclick = () => { state.stars = 0; save('stars', 0); areaPais(); };
+  $('#dific', el).onchange = e => { state.dific = +e.target.value; save('dific', state.dific); areaPais(); };
+  $('#zerar', el).onclick = () => {
+    if (!confirm('Zerar estrelas, adesivos e níveis de todos os jogos?')) return;
+    state.stars = 0; save('stars', 0); state.prog = {}; save('prog', {}); areaPais();
+  };
   $('#cheia', el).onclick = telaCheia;
   $('#gravar', el).onclick = () => { som.clique(); telaGravar(); };
 }
